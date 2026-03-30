@@ -16,15 +16,19 @@ public class MedicalDiagnosisUI {
     private JPanel mainPanel;
     private JTextArea resultArea;
     private JPanel symptomsPanel;
-    private java.util.List<JCheckBox> symptomCheckboxes;
+    private List<JCheckBox> symptomCheckboxes;
+    private List<Symptom> symptomList;  // Store symptoms in same order as checkboxes
     private String patientName;
     private JLabel patientNameLabel;
     private JLabel welcomeLabel;
+    private JLabel symptomCountLabel;
+    private JPanel quickActionsPanel;
 
     public MedicalDiagnosisUI() {
         knowledgeBase = new KnowledgeBase();
         inferenceEngine = new InferenceEngine(knowledgeBase);
         symptomCheckboxes = new ArrayList<>();
+        symptomList = new ArrayList<>();
 
         showWelcomeDialog();
 
@@ -39,7 +43,7 @@ public class MedicalDiagnosisUI {
         JDialog welcomeDialog = new JDialog();
         welcomeDialog.setModal(true);
         welcomeDialog.setUndecorated(true);
-        welcomeDialog.setSize(500, 400);
+        welcomeDialog.setSize(550, 450);
         welcomeDialog.setLocationRelativeTo(null);
 
         JPanel mainPanel = new JPanel() {
@@ -61,7 +65,7 @@ public class MedicalDiagnosisUI {
         headerPanel.setOpaque(false);
         headerPanel.setLayout(new BoxLayout(headerPanel, BoxLayout.Y_AXIS));
 
-        JLabel titleLabel = new JLabel("[H] Medical Diagnosis Expert System");
+        JLabel titleLabel = new JLabel("Medical Diagnosis Expert System");
         titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 24));
         titleLabel.setForeground(Color.WHITE);
         titleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -148,7 +152,7 @@ public class MedicalDiagnosisUI {
     private void initializeUI() {
         frame = new JFrame("Medical Diagnosis Expert System - Welcome, " + patientName);
         frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        frame.setSize(1200, 800);
+        frame.setSize(1400, 900);
         frame.setLayout(new BorderLayout());
 
         try {
@@ -164,7 +168,7 @@ public class MedicalDiagnosisUI {
         frame.add(infoPanel, BorderLayout.BEFORE_FIRST_LINE);
 
         JSplitPane splitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT);
-        splitPane.setDividerLocation(450);
+        splitPane.setDividerLocation(500);
         splitPane.setDividerSize(3);
 
         JPanel leftPanel = createEnhancedSymptomsPanel();
@@ -199,12 +203,12 @@ public class MedicalDiagnosisUI {
         headerPanel.setLayout(new BorderLayout());
         headerPanel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
 
-        JLabel titleLabel = new JLabel("[H] Medical Diagnosis Expert System");
+        JLabel titleLabel = new JLabel("Medical Diagnosis Expert System");
         titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 28));
         titleLabel.setForeground(Color.WHITE);
         titleLabel.setHorizontalAlignment(SwingConstants.CENTER);
 
-        JLabel subtitleLabel = new JLabel("Rule-Based Diagnostic Assistant | Forward Chaining Inference Engine");
+        JLabel subtitleLabel = new JLabel("Rule-Based Diagnostic Assistant | Forward Chaining Inference Engine | 16 Symptoms | 18+ Diseases");
         subtitleLabel.setFont(new Font("Segoe UI", Font.PLAIN, 13));
         subtitleLabel.setForeground(new Color(236, 240, 241));
         subtitleLabel.setHorizontalAlignment(SwingConstants.CENTER);
@@ -228,7 +232,7 @@ public class MedicalDiagnosisUI {
         ));
         infoPanel.setLayout(new FlowLayout(FlowLayout.LEFT));
 
-        JLabel iconLabel = new JLabel("[@]");
+        JLabel iconLabel = new JLabel("[+]");
         iconLabel.setFont(new Font("Segoe UI", Font.PLAIN, 18));
 
         patientNameLabel = new JLabel("Patient: " + patientName);
@@ -239,11 +243,17 @@ public class MedicalDiagnosisUI {
         welcomeLabel.setFont(new Font("Segoe UI", Font.ITALIC, 12));
         welcomeLabel.setForeground(new Color(127, 140, 141));
 
+        symptomCountLabel = new JLabel("[*] 0 symptoms selected");
+        symptomCountLabel.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+        symptomCountLabel.setForeground(new Color(52, 152, 219));
+
         infoPanel.add(iconLabel);
         infoPanel.add(Box.createRigidArea(new Dimension(10, 0)));
         infoPanel.add(patientNameLabel);
         infoPanel.add(Box.createRigidArea(new Dimension(20, 0)));
         infoPanel.add(welcomeLabel);
+        infoPanel.add(Box.createRigidArea(new Dimension(20, 0)));
+        infoPanel.add(symptomCountLabel);
 
         return infoPanel;
     }
@@ -257,7 +267,7 @@ public class MedicalDiagnosisUI {
         titlePanel.setBackground(Color.WHITE);
         titlePanel.setBorder(BorderFactory.createEmptyBorder(0, 0, 15, 0));
 
-        JLabel titleIcon = new JLabel("[*]");
+        JLabel titleIcon = new JLabel("[+]");
         titleIcon.setFont(new Font("Segoe UI", Font.PLAIN, 20));
 
         JLabel titleLabel = new JLabel("Select Your Symptoms");
@@ -270,15 +280,48 @@ public class MedicalDiagnosisUI {
 
         panel.add(titlePanel, BorderLayout.NORTH);
 
+        // Quick action buttons
+        quickActionsPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        quickActionsPanel.setBackground(Color.WHITE);
+        quickActionsPanel.setBorder(BorderFactory.createEmptyBorder(0, 0, 10, 0));
+
+        JButton selectAllBtn = createQuickButton("Select All", new Color(52, 152, 219));
+        selectAllBtn.addActionListener(e -> selectAllSymptoms(true));
+
+        JButton deselectAllBtn = createQuickButton("Deselect All", new Color(149, 165, 166));
+        deselectAllBtn.addActionListener(e -> selectAllSymptoms(false));
+
+        quickActionsPanel.add(selectAllBtn);
+        quickActionsPanel.add(Box.createRigidArea(new Dimension(5, 0)));
+        quickActionsPanel.add(deselectAllBtn);
+
+        panel.add(quickActionsPanel, BorderLayout.NORTH);
+
         symptomsPanel = new JPanel();
         symptomsPanel.setLayout(new BoxLayout(symptomsPanel, BoxLayout.Y_AXIS));
         symptomsPanel.setBackground(Color.WHITE);
         symptomsPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
-        addSymptomCategory("[C] Common Symptoms", Arrays.asList(0, 1, 2, 3));
-        addSymptomCategory("[B] Body Symptoms", Arrays.asList(4, 5, 6));
-        addSymptomCategory("[R] Respiratory Symptoms", Arrays.asList(7, 8, 9));
-        addSymptomCategory("[O] Other Symptoms", Arrays.asList(10, 11));
+        // Get all symptoms from knowledge base
+        List<Symptom> allSymptoms = knowledgeBase.getAllSymptoms();
+
+        // Clear existing lists
+        symptomCheckboxes.clear();
+        symptomList.clear();
+
+        // Define categories with actual symptom indices based on your KnowledgeBase
+        // S0: Fever (S1), S1: Cough (S2), S2: Sore Throat (S3), S3: Sneezing (S4)
+        // S4: Body Ache (S5), S5: Fatigue (S6), S6: Headache (S7), S7: Runny Nose (S8)
+        // S8: Shortness of Breath (S9), S9: Chest Pain (S10), S10: Nausea (S11)
+        // S11: High Fever (S12), S12: Itchy Eyes (S13), S13: Chills (S14)
+        // S14: Loss of Appetite (S15), S15: Swollen Lymph Nodes (S16)
+
+        addSymptomCategoryWithSymptoms("Fever & Temperature", Arrays.asList(0, 11), allSymptoms);
+        addSymptomCategoryWithSymptoms("Respiratory Symptoms", Arrays.asList(1, 2, 3, 7, 8, 9), allSymptoms);
+        addSymptomCategoryWithSymptoms("Body Symptoms", Arrays.asList(4, 5, 6, 13), allSymptoms);
+        addSymptomCategoryWithSymptoms("Head & Throat", Arrays.asList(2, 6, 15), allSymptoms);
+        addSymptomCategoryWithSymptoms("Digestive & Other", Arrays.asList(10, 14), allSymptoms);
+        addSymptomCategoryWithSymptoms("Eye & Nose", Arrays.asList(7, 12), allSymptoms);
 
         JScrollPane scrollPane = new JScrollPane(symptomsPanel);
         scrollPane.setBorder(BorderFactory.createLineBorder(new Color(220, 220, 220), 1));
@@ -289,7 +332,7 @@ public class MedicalDiagnosisUI {
         return panel;
     }
 
-    private void addSymptomCategory(String categoryName, List<Integer> symptomIndices) {
+    private void addSymptomCategoryWithSymptoms(String categoryName, List<Integer> symptomIndices, List<Symptom> allSymptoms) {
         JPanel categoryPanel = new JPanel();
         categoryPanel.setLayout(new BoxLayout(categoryPanel, BoxLayout.Y_AXIS));
         categoryPanel.setBackground(Color.WHITE);
@@ -305,17 +348,52 @@ public class MedicalDiagnosisUI {
         categoryPanel.add(categoryLabel);
 
         for (Integer index : symptomIndices) {
-            Symptom symptom = knowledgeBase.getAllSymptoms().get(index);
-            JCheckBox checkBox = new JCheckBox(symptom.getQuestion());
-            checkBox.setFont(new Font("Segoe UI", Font.PLAIN, 12));
-            checkBox.setBackground(Color.WHITE);
-            checkBox.setForeground(new Color(85, 85, 85));
-            checkBox.setBorder(BorderFactory.createEmptyBorder(5, 20, 5, 5));
-            symptomCheckboxes.add(checkBox);
-            categoryPanel.add(checkBox);
+            if (index < allSymptoms.size()) {
+                Symptom symptom = allSymptoms.get(index);
+                JCheckBox checkBox = new JCheckBox(symptom.getQuestion());
+                checkBox.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+                checkBox.setBackground(Color.WHITE);
+                checkBox.setForeground(new Color(85, 85, 85));
+                checkBox.setBorder(BorderFactory.createEmptyBorder(5, 20, 5, 5));
+                checkBox.addActionListener(e -> updateSymptomCount());
+
+                // Store the symptom object with the checkbox
+                checkBox.putClientProperty("symptom", symptom);
+
+                symptomCheckboxes.add(checkBox);
+                symptomList.add(symptom);
+                categoryPanel.add(checkBox);
+            }
         }
 
         symptomsPanel.add(categoryPanel);
+    }
+
+    private JButton createQuickButton(String text, Color bgColor) {
+        JButton button = new JButton(text);
+        button.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        button.setBackground(bgColor);
+        button.setForeground(Color.WHITE);
+        button.setFocusPainted(false);
+        button.setBorderPainted(false);
+        button.setOpaque(true);
+        button.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        return button;
+    }
+
+    private void updateSymptomCount() {
+        int count = 0;
+        for (JCheckBox cb : symptomCheckboxes) {
+            if (cb.isSelected()) count++;
+        }
+        symptomCountLabel.setText("[*] " + count + " symptom(s) selected");
+    }
+
+    private void selectAllSymptoms(boolean select) {
+        for (JCheckBox cb : symptomCheckboxes) {
+            cb.setSelected(select);
+        }
+        updateSymptomCount();
     }
 
     private JPanel createEnhancedResultsPanel() {
@@ -355,21 +433,23 @@ public class MedicalDiagnosisUI {
         panel.add(scrollPane, BorderLayout.CENTER);
 
         String initialMessage = String.format(
-                "[!] Welcome, %s!\n\n" +
-                        "========================================\n\n" +
-                        "[*] How to use this system:\n" +
-                        "1. Select your symptoms from the left panel\n" +
-                        "2. Click 'DIAGNOSE' to get analysis\n" +
-                        "3. Click 'SHOW REASONING' to understand the logic\n" +
-                        "4. Use 'CLEAR ALL' to start over\n\n" +
-                        "[+] The system will provide:\n" +
-                        "   - Possible diagnoses with confidence levels\n" +
-                        "   - Detailed descriptions of conditions\n" +
-                        "   - Treatment recommendations\n" +
-                        "   - Self-care advice\n\n" +
-                        "[!] IMPORTANT: This is an educational tool only.\n" +
-                        "    Always consult a healthcare professional for medical advice.",
-                patientName
+                "[!] WELCOME, %s!\n\n" +
+                        "============================================================\n\n" +
+                        "[*] HOW TO USE THIS SYSTEM:\n" +
+                        "   1. Select your symptoms from the left panel\n" +
+                        "   2. Click 'DIAGNOSE' to get AI-powered analysis\n" +
+                        "   3. Click 'SHOW REASONING' to understand the logic\n" +
+                        "   4. Use 'CLEAR ALL' to start over\n\n" +
+                        "[+] WHAT'S NEW:\n" +
+                        "   * Now supports 16 symptoms and 18+ diseases\n" +
+                        "   * Even single symptoms will provide a diagnosis\n" +
+                        "   * Confidence scores with visual progress bars\n" +
+                        "   * Detailed treatment recommendations\n\n" +
+                        "[!] IMPORTANT MEDICAL DISCLAIMER:\n" +
+                        "   This is an EDUCATIONAL TOOL only.\n" +
+                        "   Always consult a qualified healthcare professional.\n\n" +
+                        "[+] Stay healthy, %s!",
+                patientName, patientName
         );
         resultArea.setText(initialMessage);
 
@@ -384,22 +464,21 @@ public class MedicalDiagnosisUI {
 
         panel.add(Box.createHorizontalGlue());
 
-        JButton diagnoseButton = createStyledButton("[D] DIAGNOSE", new Color(46, 204, 113), 160, 50);
+        JButton diagnoseButton = createStyledButton("DIAGNOSE", new Color(46, 204, 113), 150, 45);
         diagnoseButton.addActionListener(e -> performDiagnosis());
 
-        JButton clearButton = createStyledButton("[X] CLEAR ALL", new Color(231, 76, 60), 160, 50);
+        JButton clearButton = createStyledButton("CLEAR ALL", new Color(231, 76, 60), 140, 45);
         clearButton.addActionListener(e -> clearSymptoms());
 
-        JButton reasoningButton = createStyledButton("[?] SHOW REASONING", new Color(52, 152, 219), 200, 50);
+        JButton reasoningButton = createStyledButton("SHOW REASONING", new Color(52, 152, 219), 170, 45);
         reasoningButton.addActionListener(e -> showReasoning());
 
-        panel.add(Box.createRigidArea(new Dimension(15, 0)));
+        panel.add(Box.createRigidArea(new Dimension(10, 0)));
         panel.add(diagnoseButton);
-        panel.add(Box.createRigidArea(new Dimension(15, 0)));
+        panel.add(Box.createRigidArea(new Dimension(10, 0)));
         panel.add(clearButton);
-        panel.add(Box.createRigidArea(new Dimension(15, 0)));
+        panel.add(Box.createRigidArea(new Dimension(10, 0)));
         panel.add(reasoningButton);
-        panel.add(Box.createRigidArea(new Dimension(15, 0)));
 
         panel.add(Box.createHorizontalGlue());
 
@@ -408,7 +487,7 @@ public class MedicalDiagnosisUI {
 
     private JButton createStyledButton(String text, Color bgColor, int width, int height) {
         JButton button = new JButton(text);
-        button.setFont(new Font("Segoe UI", Font.BOLD, 14));
+        button.setFont(new Font("Segoe UI", Font.BOLD, 13));
         button.setBackground(bgColor);
         button.setForeground(Color.WHITE);
         button.setFocusPainted(false);
@@ -422,14 +501,26 @@ public class MedicalDiagnosisUI {
     }
 
     private void performDiagnosis() {
+        // Clear previous symptoms FIRST
         inferenceEngine.clearSymptoms();
 
-        for (int i = 0; i < symptomCheckboxes.size(); i++) {
-            if (symptomCheckboxes.get(i).isSelected()) {
-                Symptom symptom = knowledgeBase.getAllSymptoms().get(i);
-                inferenceEngine.addSymptom(symptom);
+        // Debug output
+        System.out.println("\n=== SELECTED SYMPTOMS ===");
+
+        // Add selected symptoms
+        for (JCheckBox checkBox : symptomCheckboxes) {
+            if (checkBox.isSelected()) {
+                // Get symptom from client property
+                Symptom symptom = (Symptom) checkBox.getClientProperty("symptom");
+                if (symptom != null) {
+                    inferenceEngine.addSymptom(symptom);
+                    System.out.println("Added: " + symptom.getName());
+                }
             }
         }
+
+        System.out.println("Total symptoms in engine: " + inferenceEngine.getObservedSymptoms().size());
+        System.out.println("=========================\n");
 
         if (!inferenceEngine.hasSymptoms()) {
             JOptionPane.showMessageDialog(frame,
@@ -439,41 +530,41 @@ public class MedicalDiagnosisUI {
             return;
         }
 
-        Map<Disease, Integer> diagnosis = inferenceEngine.diagnose();
+        // Use the enhanced diagnosis method with percentages
+        Map<Disease, Double> diagnosis = inferenceEngine.getDiagnosisWithPercentages();
 
         StringBuilder results = new StringBuilder();
         results.append(String.format("[R] DIAGNOSIS RESULTS for %s\n", patientName.toUpperCase()));
         results.append("============================================================\n\n");
 
         if (diagnosis.isEmpty()) {
-            results.append("[!] No matching diagnosis found in knowledge base.\n\n");
+            results.append("[X] No matching diagnosis found in knowledge base.\n\n");
             results.append("[*] Your reported symptoms:\n");
-            for (int i = 0; i < symptomCheckboxes.size(); i++) {
-                if (symptomCheckboxes.get(i).isSelected()) {
-                    results.append("    - ").append(knowledgeBase.getAllSymptoms().get(i).getName()).append("\n");
-                }
+            for (Symptom symptom : inferenceEngine.getObservedSymptoms()) {
+                results.append("   - ").append(symptom.getName()).append("\n");
             }
-            results.append("\n[+] Recommendation: Please consult a healthcare professional ");
-            results.append("for proper medical diagnosis and treatment.\n");
+            results.append("\n[+] SUGGESTION: Try adding more symptoms or consult a healthcare professional.\n");
         } else {
             results.append("[+] POSSIBLE DIAGNOSES (Ranked by Confidence Level)\n\n");
             int rank = 1;
-            for (Map.Entry<Disease, Integer> entry : diagnosis.entrySet()) {
+            for (Map.Entry<Disease, Double> entry : diagnosis.entrySet()) {
                 Disease disease = entry.getKey();
-                int confidence = Math.min(entry.getValue(), 100);
+                int confidence = entry.getValue().intValue();
 
                 results.append(String.format("%d. %s\n", rank, disease.getName()));
-                results.append(String.format("   [C] Confidence: %d%%\n", confidence));
+                results.append(String.format("   Confidence: %d%%\n", confidence));
 
-                results.append("   [|] ");
+                // Visual confidence bar
+                results.append("   ");
                 int barLength = confidence / 5;
+                results.append("[");
                 for (int i = 0; i < barLength; i++) results.append("#");
                 for (int i = barLength; i < 20; i++) results.append(".");
-                results.append(String.format(" %d%%\n", confidence));
+                results.append(String.format("] %d%%\n", confidence));
 
-                results.append("   [D] Description: ").append(disease.getDescription()).append("\n");
-                results.append("   [T] Treatment: ").append(disease.getTreatment()).append("\n");
-                results.append("   [*] Recommendations:\n");
+                results.append("   Description: ").append(disease.getDescription()).append("\n");
+                results.append("   Treatment: ").append(disease.getTreatment()).append("\n");
+                results.append("   Recommendations:\n");
                 for (String rec : disease.getRecommendations()) {
                     results.append("       - ").append(rec).append("\n");
                 }
@@ -497,19 +588,27 @@ public class MedicalDiagnosisUI {
         for (JCheckBox checkBox : symptomCheckboxes) {
             checkBox.setSelected(false);
         }
+        updateSymptomCount();
         inferenceEngine.clearSymptoms();
         resultArea.setText(String.format(
-                "[*] All symptoms cleared, %s.\n\n[*] Select new symptoms and click 'DIAGNOSE' to start a new diagnosis.\n\n[+] Tip: You can select multiple symptoms for more accurate results.",
+                "[*] All symptoms cleared, %s.\n\n" +
+                        "[*] Select new symptoms and click 'DIAGNOSE' to start a new diagnosis.\n\n" +
+                        "[+] Tip: You can select multiple symptoms for more accurate results.\n\n" +
+                        "[+] NEW FEATURE: Even a single symptom will now provide a diagnosis!",
                 patientName
         ));
     }
 
     private void showReasoning() {
+        // Clear and re-add symptoms to ensure they're current
         inferenceEngine.clearSymptoms();
-        for (int i = 0; i < symptomCheckboxes.size(); i++) {
-            if (symptomCheckboxes.get(i).isSelected()) {
-                Symptom symptom = knowledgeBase.getAllSymptoms().get(i);
-                inferenceEngine.addSymptom(symptom);
+
+        for (JCheckBox checkBox : symptomCheckboxes) {
+            if (checkBox.isSelected()) {
+                Symptom symptom = (Symptom) checkBox.getClientProperty("symptom");
+                if (symptom != null) {
+                    inferenceEngine.addSymptom(symptom);
+                }
             }
         }
 
@@ -530,28 +629,26 @@ public class MedicalDiagnosisUI {
         reasoningArea.setForeground(new Color(33, 33, 33));
         reasoningArea.setMargin(new Insets(20, 20, 20, 20));
 
-        String formattedReasoning = String.format(
-                "[?] DIAGNOSTIC REASONING PROCESS for %s\n" +
-                        "============================================================\n\n%s\n\n" +
-                        "============================================================\n\n" +
-                        "[*] How Forward Chaining Works:\n" +
-                        "1. The system starts with your observed symptoms\n" +
-                        "2. It applies all rules where conditions are met\n" +
-                        "3. Each rule contributes confidence to a diagnosis\n" +
-                        "4. Diagnoses are ranked by total confidence score\n\n" +
-                        "[+] This demonstrates rule-based expert system inference!",
-                patientName, reasoning
-        );
-
-        reasoningArea.setText(formattedReasoning);
+        reasoningArea.setText(reasoning);
         reasoningArea.setLineWrap(true);
         reasoningArea.setWrapStyleWord(true);
 
         JScrollPane scrollPane = new JScrollPane(reasoningArea);
-        scrollPane.setPreferredSize(new Dimension(650, 500));
+        scrollPane.setPreferredSize(new Dimension(700, 500));
         scrollPane.setBorder(BorderFactory.createLineBorder(new Color(189, 195, 199)));
 
         JOptionPane.showMessageDialog(frame, scrollPane,
                 "[?] Diagnostic Reasoning Details", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(() -> {
+            try {
+                UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+            new MedicalDiagnosisUI();
+        });
     }
 }
